@@ -1,3 +1,3 @@
-module github.com/nixos-homelab/finance/saxo-sync
+module github.com/andsens/ghostfolio-saxo-sync
 
 go 1.24

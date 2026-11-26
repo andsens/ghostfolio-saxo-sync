@@ -8,7 +8,7 @@
 //	                                import the transactions and cash balances of the configured accounts
 //	saxo-sync get <path> [k=v ...]  GET one allowlisted Saxo path and print the JSON
 //
-// Only `login` and `refresh` touch the refresh token, and they run one at a time (a CronJob that forbids concurrency),
+// Only `login` and `refresh` touch the refresh token, and they must run one at a time,
 // so nothing races for the rotating token. `sync` and `get` read the access token and never refresh it.
 //
 // Environment: SAXO_APP_KEY, SAXO_APP_SECRET, SAXO_REDIRECT_URI, SAXO_STATE_DIR (token and login state, default
