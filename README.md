@@ -19,9 +19,10 @@ browser login is due.
 1. `saxo-sync login` prints the address to log in at.
 2. Saxo then sends the browser to the app's redirect URL. Nothing has to
    answer there.
-3. `saxo-sync login -` reads the URL the browser landed on from stdin and
-   trades its code for tokens. `saxo-sync login '<URL>'` does the same, with
-   the code in the process arguments.
+3. `saxo-sync login '<the URL the browser landed on>'` trades its code for
+   tokens. With the URL in `SAXO_CALLBACK_URL` (or a file named by
+   `SAXO_CALLBACK_URL_FILE`), plain `saxo-sync login` does the same and keeps
+   the code out of the process arguments.
 
 All commands keep their state in `SAXO_STATE_DIR`, so they must share it.
 
@@ -30,7 +31,6 @@ All commands keep their state in `SAXO_STATE_DIR`, so they must share it.
 ```
 saxo-sync login                 print the URL to log in with, in a browser
 saxo-sync login <callback-url>  trade the code in the URL the browser landed on for tokens
-saxo-sync login -               the same, the URL read from stdin (keeps the code out of process args)
 saxo-sync refresh               refresh the session once
 saxo-sync sync [--dry-run [--json]] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
                                 import the transactions and cash balances of the configured accounts
@@ -57,6 +57,7 @@ saxo-sync get <path> [k=v ...]  GET one allowlisted Saxo path and print the JSON
 | `SAXO_STATE_DIR` | token and login state, default `/state` |
 | `SAXO_CONFIG` | the config file, default `/config.json` |
 | `GHOSTFOLIO_URL`, `GHOSTFOLIO_TOKEN` | the Ghostfolio instance and its security token |
+| `SAXO_CALLBACK_URL` | for `login`: the URL the browser landed on, in place of the argument |
 
 Any of them can be given as `<NAME>_FILE`, a file holding the value.
 

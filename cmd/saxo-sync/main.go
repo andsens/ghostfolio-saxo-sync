@@ -1,8 +1,8 @@
 // saxo-sync: Saxo Bank (OpenAPI, LIVE, read-only) → Ghostfolio.
 //
 //	saxo-sync login                 print the URL to log in with, in a browser
-//	saxo-sync login <callback-url>  trade the code in the URL the browser landed on for tokens
-//	saxo-sync login -               the same with the URL read from stdin, so that it stays out of the arguments
+//	saxo-sync login <callback-url>  trade the code in the URL the browser landed on for tokens; SAXO_CALLBACK_URL in
+//	                                place of the argument keeps the code out of the process arguments
 //	saxo-sync refresh               refresh the session once; exits 1 when it is gone (a login is needed) or about to
 //	                                go: a failure that the next run can still make up for only warns
 //	saxo-sync sync [--dry-run [--json]] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
@@ -14,23 +14,22 @@
 //
 // Environment: SAXO_APP_KEY, SAXO_APP_SECRET, SAXO_REDIRECT_URI, SAXO_STATE_DIR (token and login state, default
 // /state), SAXO_CONFIG (default /config.json), GHOSTFOLIO_URL, GHOSTFOLIO_TOKEN. Any of them can be given as
-// <NAME>_FILE instead.
+// <NAME>_FILE instead, and so can SAXO_CALLBACK_URL.
 package main
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"strings"
 	"time"
 )
 
-func env(name, fallback string) string {
+// optionalEnv is the value of name or of the file <name>_FILE names, "" when neither is set
+func optionalEnv(name string) string {
 	if v := os.Getenv(name); v != "" {
 		return v
 	}
@@ -40,6 +39,13 @@ func env(name, fallback string) string {
 			fatal(fmt.Errorf("reading %s_FILE: %w", name, err))
 		}
 		return strings.TrimSpace(string(b))
+	}
+	return ""
+}
+
+func env(name, fallback string) string {
+	if v := optionalEnv(name); v != "" {
+		return v
 	}
 	if fallback != "" {
 		return fallback
@@ -57,19 +63,7 @@ func fatal(err error) {
 	os.Exit(1)
 }
 
-const usage = "usage: saxo-sync login [<callback-url> | -] | refresh | sync [--dry-run [--json]] [--from D] [--to D] | get <path> [k=v ...]"
-
-// readLine reads the first line of r, the callback URL of `login -`
-func readLine(r io.Reader) (string, error) {
-	line, err := bufio.NewReader(r).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return "", err
-	}
-	if line = strings.TrimSpace(line); line == "" {
-		return "", errors.New("no callback URL on stdin")
-	}
-	return line, nil
-}
+const usage = "usage: saxo-sync login [<callback-url>] | refresh | sync [--dry-run [--json]] [--from D] [--to D] | get <path> [k=v ...]"
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
@@ -89,13 +83,10 @@ func main() {
 	switch cmd, args := os.Args[1], os.Args[2:]; cmd {
 	case "login":
 		switch {
+		case len(args) == 0 && optionalEnv("SAXO_CALLBACK_URL") != "":
+			err = auth.LoginCallback(ctx, optionalEnv("SAXO_CALLBACK_URL"))
 		case len(args) == 0:
 			err = auth.LoginURL()
-		case args[0] == "-":
-			var callback string
-			if callback, err = readLine(os.Stdin); err == nil {
-				err = auth.LoginCallback(ctx, callback)
-			}
 		default:
 			err = auth.LoginCallback(ctx, args[0])
 		}

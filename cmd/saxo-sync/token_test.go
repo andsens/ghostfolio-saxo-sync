@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 )
@@ -65,14 +66,21 @@ func TestTokenRequest4xxIsLoginRequired(t *testing.T) {
 	}
 }
 
-func TestReadLine(t *testing.T) {
-	for in, want := range map[string]string{"https://example.org/saxo?code=c&state=s\n": "https://example.org/saxo?code=c&state=s",
-		"  https://x/y \r\nmore\n": "https://x/y", "https://x/z": "https://x/z"} {
-		if got, err := readLine(strings.NewReader(in)); err != nil || got != want {
-			t.Errorf("%q: %q, %v", in, got, err)
-		}
+func TestOptionalEnv(t *testing.T) {
+	t.Setenv("SAXO_CALLBACK_URL", "")
+	if v := optionalEnv("SAXO_CALLBACK_URL"); v != "" {
+		t.Fatalf("unset: %q", v)
 	}
-	if _, err := readLine(strings.NewReader("\n")); err == nil {
-		t.Error("an empty line passed")
+	f := t.TempDir() + "/url"
+	if err := os.WriteFile(f, []byte("https://example.org/saxo?code=c&state=s\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SAXO_CALLBACK_URL_FILE", f)
+	if v := optionalEnv("SAXO_CALLBACK_URL"); v != "https://example.org/saxo?code=c&state=s" {
+		t.Fatalf("from the file: %q", v)
+	}
+	t.Setenv("SAXO_CALLBACK_URL", "https://x/y")
+	if v := optionalEnv("SAXO_CALLBACK_URL"); v != "https://x/y" {
+		t.Fatalf("set: %q", v)
 	}
 }
