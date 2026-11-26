@@ -18,10 +18,10 @@ import (
 	"time"
 )
 
-const (
-	authURL = "https://live.logonvalidation.net"
-	apiURL  = "https://gateway.saxobank.com/openapi"
-)
+const apiURL = "https://gateway.saxobank.com/openapi"
+
+// A variable for the tests only
+var authURL = "https://live.logonvalidation.net"
 
 var errLoginRequired = errors.New("login required")
 
@@ -115,12 +115,14 @@ func (a *Auth) tokenRequest(ctx context.Context, form url.Values) (Token, error)
 	}
 	defer res.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	// Saxo answers 201 Created. Only a 4xx body (Saxo's error JSON) goes into an error: a 2xx one holds the tokens,
+	// and a 5xx one is whatever a proxy put there
 	switch {
 	case res.StatusCode >= 400 && res.StatusCode < 500:
 		// invalid_grant and friends: the session is gone, only a browser login brings it back
 		return Token{}, fmt.Errorf("%w: token endpoint answered %d: %.300s", errLoginRequired, res.StatusCode, body)
-	case res.StatusCode != http.StatusOK:
-		return Token{}, fmt.Errorf("token endpoint answered %d: %.300s", res.StatusCode, body)
+	case res.StatusCode/100 != 2:
+		return Token{}, fmt.Errorf("token endpoint answered %d", res.StatusCode)
 	}
 	t := Token{ObtainedAt: time.Now().UTC()}
 	if err := json.Unmarshal(body, &t); err != nil {
