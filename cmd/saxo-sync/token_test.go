@@ -64,3 +64,15 @@ func TestTokenRequest4xxIsLoginRequired(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestReadLine(t *testing.T) {
+	for in, want := range map[string]string{"https://example.org/saxo?code=c&state=s\n": "https://example.org/saxo?code=c&state=s",
+		"  https://x/y \r\nmore\n": "https://x/y", "https://x/z": "https://x/z"} {
+		if got, err := readLine(strings.NewReader(in)); err != nil || got != want {
+			t.Errorf("%q: %q, %v", in, got, err)
+		}
+	}
+	if _, err := readLine(strings.NewReader("\n")); err == nil {
+		t.Error("an empty line passed")
+	}
+}
